@@ -4,7 +4,16 @@
     <!-- Site Behavior tags -->
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f1f1ea">
+    <meta name="color-scheme" content="light dark">
+
+    <!-- iOS home-screen app -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Stitch Counter">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
     <!-- Basic site info-->
     <meta name="title" data-hid="title" content="Stitch Counter">
@@ -29,196 +38,1461 @@
     <meta name="twitter:image" content="https://stitch.ope.cool/icon512_maskable.png">
     <meta name="twitter:image:alt" content="crochet ball of yarn icon">
     <title>stitch counter | ope.cool</title>
-    
-    <!-- Inline SVG Emoji Icon -->
+
+    <script>
+        // Apply the saved theme + layout before first paint (no flash of the default look).
+        try {
+            var st = JSON.parse(localStorage.getItem('stitch.ope.cool:settings') || '{}');
+            var layouts = { sky: 'sky', gilded: 'poster', synthwave: 'synth' };
+            if (st.theme) {
+                document.documentElement.dataset.theme = st.theme;
+                document.documentElement.dataset.layout = layouts[st.theme] || 'classic';
+            }
+        } catch (e) {}
+    </script>
     <link rel="icon" href="/favicon.ico">
     <link rel="manifest" href="manifest.json">
-    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
 
     <script data-goatcounter="https://opedotcool.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-</head>
-<body>
-    <main id="app">
-        <div v-if="goal" class="progress"><div style="padding-top: 5px">{{ progress }}</div></div>
-        <div class="but" @click="state(1)">+</div>
-        <div class="count">{{ count }}</div>
-        <div class="but" @click="state(-1)">-</div>
-        <div class="goal">
-            <label for="Goal">Set Goal</label>
-            <input type="number" pattern="[0-9]*" name="Goal" id="Goal" v-model="goal">
-        </div>
-        <!-- <audio autobuffer="autobuffer" src="/click.mp3" ref="audio"></audio> -->
-    </main>
-    <script>
-        const app = Vue.createApp({
-            el: '#app',
-            data() {
-                return {
-                    localStorageKey: 'stitch.ope.cool',
-                    count: 0,
-                    goal: 0,
-                }
-            },
-            watch: {
-                count(val) {
-                    document.documentElement.style.cssText = `--goal-progress-height: ${(val / this.goal) * 100}%`;
-                    window.localStorage.setItem(this.localStorageKey, JSON.stringify({ count: val, goal: this.goal }));
-                }
-            },
-            computed: {
-                progress() {
-                    return ((this.count / this.goal) * 100).toFixed(0) + '%'
-                },
-            },
-            mounted() {
-                const data = window.localStorage.getItem(this.localStorageKey)
-                if (data) {
-                    const parsed = JSON.parse(data);
-                    if (parsed.count) {
-                        this.count = parsed.count;
-                    }
 
-                    if (parsed.goal) {
-                        this.goal = parsed.goal;
-                    }
-                }
-            },
-            methods: {
-                state(amount) {
-                    // this.$refs.audio.play();
-                    this.count += amount;
-                },
-            }
-        })
-        app.mount('#app');
-    </script>
     <style>
-        :root {
-            --goal-progress-height: 10%;
-            --dark: rgb(0, 108, 182);
-            --light: rgb(241, 241, 234);
-            --light-text: #050505;
-            --dark-text: white;
+        /* ---------- Themes ----------
+           --bg: page background, --fg: text, --accent: count + hover colour,
+           --fill: goal progress fill. "auto" follows the system light/dark setting. */
+        :root, :root[data-theme="light"] {
+            --bg: rgb(241, 241, 234);
+            --fg: #050505;
+            --accent: rgb(0, 108, 182);
+            --fill: rgba(255, 255, 0, 0.4);
+            --panel: #ffffff;
+            --panel-fg: #050505;
+            --line: rgba(0, 0, 0, 0.15);
+            --goal-progress: 0%;
+            --radius: 16px;                 /* panels */
+            --edge: 1px;                    /* panel / control border width */
+            --shadow: none;
+            --bg-image: none;
+            --font: ui-monospace, SFMono-Regular, Menlo, monospace;
+            --ui-font: system-ui, -apple-system, sans-serif;
+        }
+        :root[data-theme="dark"] {
+            --bg: rgb(0, 108, 182);
+            --fg: #ffffff;
+            --accent: rgb(241, 241, 234);
+            --fill: rgba(255, 255, 0, 0.4);
+            --panel: #0b3a5e;
+            --panel-fg: #ffffff;
+            --line: rgba(255, 255, 255, 0.25);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root[data-theme="auto"] {
+                --bg: rgb(0, 108, 182);
+                --fg: #ffffff;
+                --accent: rgb(241, 241, 234);
+                --fill: rgba(255, 255, 0, 0.4);
+                --panel: #0b3a5e;
+                --panel-fg: #ffffff;
+                --line: rgba(255, 255, 255, 0.25);
+            }
         }
 
-        html, body { margin: 0; padding: 0; max-height: 100vh; height: 100%; }
+
+
+
+        :root[data-theme="apple2"] {
+            --bg: #030a03;
+            --fg: #33ff33;
+            --accent: #33ff33;
+            --fill: rgba(51, 255, 51, 0.16);
+            --panel: #061406;
+            --line: rgba(51, 255, 51, 0.45);
+            --panel-fg: #33ff33;
+            --radius: 0px;
+            --edge: 2px;
+            --crt-glow: rgba(51, 255, 51, 0.5);
+            --crt-line: rgba(0, 0, 0, 0.22);
+        }
+        :root[data-theme="c64"] {
+            --bg: #352879;
+            --fg: #a59fff;
+            --accent: #eeee77;
+            --panel: #2b2066;
+            --line: #a59fff;
+            --panel-fg: #a59fff;
+            --radius: 0px;
+            --edge: 2px;
+            --crt-glow: rgba(165, 159, 255, 0.55);
+            --crt-line: rgba(0, 0, 0, 0.22);
+            --c64-border: clamp(14px, 4.5vw, 34px);
+            --fill: repeating-linear-gradient(0deg, rgba(255, 119, 119, 0.55) 0 8px, rgba(221, 136, 85, 0.55) 8px 16px, rgba(238, 238, 119, 0.55) 16px 24px, rgba(170, 255, 102, 0.55) 24px 32px, rgba(170, 255, 238, 0.55) 32px 40px, rgba(0, 136, 255, 0.55) 40px 48px, rgba(204, 68, 204, 0.55) 48px 56px);
+        }
+        :root[data-theme="gameboy"] {
+            --bg: #9bbc0f;
+            --fg: #0f380f;
+            --accent: #0f380f;
+            --fill: rgba(15, 56, 15, 0.2);
+            --panel: #8bac0f;
+            --line: #306230;
+            --panel-fg: #0f380f;
+            --radius: 0px;
+            --edge: 2px;
+            --crt-glow: transparent;
+            --crt-line: rgba(15, 56, 15, 0.17);
+        }
+        :root[data-theme="dos"] {
+            --bg: #0000aa;
+            --fg: #ffffff;
+            --accent: #ffff55;
+            --fill: rgba(170, 170, 170, 0.28);
+            --panel: #000088;
+            --line: #aaaaaa;
+            --panel-fg: #ffffff;
+            --radius: 0px;
+            --edge: 2px;
+            --crt-glow: rgba(255, 255, 255, 0.35);
+            --crt-line: rgba(0, 0, 0, 0.22);
+        }
+
+        :root[data-theme="candycane"] {
+            --bg: #f7f4ee;
+            --fg: #8e1b1f;
+            --accent: #c8372d;
+            --fill: repeating-linear-gradient(45deg, rgba(200, 55, 45, 0.35) 0 16px, rgba(255, 255, 255, 0.55) 16px 32px);
+            --panel: #ffffff;
+            --line: rgba(142, 27, 31, 0.3);
+            --panel-fg: #8e1b1f;
+        }
+
+        :root[data-theme="synthwave"] {
+            --bg: #12002b;
+            --fg: #ffe6ff;
+            --accent: #2bfff1;
+            --fill: linear-gradient(0deg, rgba(255, 43, 214, 0.5), rgba(43, 255, 241, 0.18) 60%, rgba(43, 255, 241, 0));
+            --panel: #1d0042;
+            --line: rgba(255, 43, 214, 0.6);
+            --panel-fg: #ffe6ff;
+            --radius: 6px;
+            --font: Futura, "Avenir Next Condensed", system-ui, sans-serif;
+            --ui-font: Futura, "Avenir Next", system-ui, sans-serif;
+            --bg-image: linear-gradient(180deg, #12002b, #3b0a57 60%, #7a1a6b);
+        }
+        :root[data-theme="vaporwave"] {
+            --bg: #ff9ed8;
+            --fg: #2d0f52;
+            --accent: #4b1d7a;
+            --fill: rgba(255, 255, 255, 0.4);
+            --panel: #ffe0f3;
+            --line: rgba(75, 29, 122, 0.4);
+            --panel-fg: #2d0f52;
+            --radius: 0px;
+            --font: "Hiragino Kaku Gothic ProN", "Helvetica Neue", system-ui, sans-serif;
+            --ui-font: "Hiragino Kaku Gothic ProN", "Helvetica Neue", system-ui, sans-serif;
+            --bg-image: linear-gradient(135deg, #ff9ed8, #b967ff 55%, #01cdfe);
+        }
+
+        /* ---------- Base ---------- */
+        * { box-sizing: border-box; }
+        [v-cloak] { visibility: hidden; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background: var(--bg);
+            /* Stops iOS Safari's double-tap-to-zoom and its 300ms tap delay. */
+            touch-action: manipulation;
+            -webkit-text-size-adjust: 100%;
+            overscroll-behavior: none;
+        }
+
         #app {
-            height: 100vh;
-            width: 100vw;
+            height: 100vh;  /* fallback */
+            height: 100dvh; /* excludes iOS Safari's collapsing URL bar */
+            width: 100%;
             position: relative;
-            font-size: 3rem;
-            font-family: monospace;
+            overflow: hidden;
+            font-family: var(--font);
             text-align: center;
-            background-color: var(--light);
-            color: var(--light-text, #050505);
-            -webkit-touch-callout: none; /* iOS Safari */
-            -webkit-user-select: none; /* Safari */
-            -khtml-user-select: none; /* Konqueror HTML */
-            -moz-user-select: none; /* Old versions of Firefox */
-                -ms-user-select: none; /* Internet Explorer/Edge */
-                    user-select: none; /* Non-prefixed version, currently
-                                        supported by Chrome, Edge, Opera a */
+            background-color: var(--bg);
+            background-image: var(--bg-image);
+            color: var(--fg);
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
-        .count {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            /* bring your own prefixes */
-            transform: translate(-50%, -50%);
-            color: var(--dark, rgb(0, 108, 182));
-        }
-
+        /* ---------- Counter ---------- */
         .but {
-            width: 100vw;
-            height: 50vh;
+            appearance: none;
+            -webkit-appearance: none;
+            border: 0;
+            border-radius: 0;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            font-size: 4rem;
+            width: 100%;
+            height: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            z-index: 99999;
             position: relative;
-        }
-
-        .but:active {
-            filter: brightness(1.5);
-        }
-
-        .but:hover {
-            color: var(--dark, rgb(0, 108, 182));
+            z-index: 2;
             cursor: pointer;
+            touch-action: manipulation;
+        }
+        .but:active { filter: brightness(1.5); background: rgba(128, 128, 128, 0.12); }
+        .but:focus-visible { outline: 3px solid var(--accent); outline-offset: -6px; }
+        @media (hover: hover) {
+            .but:hover { color: var(--accent); }
         }
 
-        .goal {
-            position: fixed;
-            top: calc(100% - 2rem);
-            right: 1rem;
-            font-size: 12px;
+        .readout {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
             display: flex;
-            gap: 5px;
+            flex-direction: column;
             align-items: center;
-            z-index: 999999;
+            pointer-events: none;
+            z-index: 3;
         }
-
-        .goal  input {
-            width: 50px;
+        .count {
+            font-size: clamp(4rem, 22vw, 9rem);
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+            color: var(--accent);
         }
+        .step-hint {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-top: 0.4rem;
+            font-size: 0.8rem;
+            opacity: 0.7;
+            white-space: nowrap;
+        }
+        /* Only the alternative layouts (sky / poster) use these. */
+        .bgart, .brand, .tagline { display: none; }
 
+        /* ---------- Progress ---------- */
         .progress {
-            position: fixed;
-            width: 100%;
+            position: absolute;
+            left: 0;
+            right: 0;
             bottom: 0;
-            height: var(--goal-progress-height);
-            transition: all 0.15s ease;
-            background-color: rgba(255, 255, 0, 0.402);
-            color: var(--light-text, #050505);
-            font-weight: bold;;
+            height: var(--goal-progress);
+            transition: height 0.15s ease;
+            background: var(--fill);
             z-index: 1;
-            font-size: 10px;
+            pointer-events: none;
+        }
+        .progress-label {
+            position: absolute;
+            left: 0.75rem;
+            bottom: calc(0.6rem + env(safe-area-inset-bottom));
+            font-size: 0.85rem;
+            font-weight: bold;
+            z-index: 3;
+            pointer-events: none;
         }
 
-        @media (prefers-color-scheme: dark) {
-            #app {
-                background-color: var(--dark, rgb(0, 108, 182));
-                color: var(--dark-text, white);
-            }
+        /* ---------- Settings button ---------- */
+        .gear {
+            position: absolute;
+            top: calc(0.5rem + env(safe-area-inset-top));
+            right: 0.5rem;
+            width: 48px;
+            height: 48px;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: inherit;
+            opacity: 0.7;
+            display: grid;
+            place-items: center;
+            z-index: 10;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .gear:hover, .gear:focus-visible { opacity: 1; }
+        .gear:focus-visible { outline: 2px solid var(--accent); }
+        .gear svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-            .count {
-                color: var(--light, rgb(241, 241, 234));
-            }
+        /* ---------- Settings sheet ---------- */
+        dialog.settings {
+            width: min(92vw, 420px);
+            max-height: 85dvh;
+            overflow: auto;
+            border: var(--edge) solid var(--line);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 1.25rem;
+            background: var(--panel);
+            color: var(--panel-fg);
+            font-family: var(--ui-font);
+            font-size: 1rem;
+            text-align: left;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        @media (min-width: 640px) {
+            dialog.settings { width: min(92vw, 580px); padding: 1.5rem 1.75rem; }
+        }
+        dialog.settings::backdrop { background: rgba(0, 0, 0, 0.5); }
+        .settings h2 { margin: 0 0 1rem; font-size: 1.25rem; display: flex; justify-content: space-between; align-items: center; }
+        .settings .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.7rem 0;
+            border-top: var(--edge) solid var(--line);
+            min-height: 48px;
+        }
+        .settings .row small { display: block; opacity: 0.65; font-size: 0.8rem; }
+        .settings .section { margin: 1rem 0 0.4rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; }
 
-            .but:hover {
-                color: var(--light, rgb(241, 241, 234));
-            }
+        /* 16px minimum: anything smaller makes iOS Safari zoom the page on focus. */
+        .settings input[type="number"], .settings select {
+            font-size: 16px;
+            width: 6rem;
+            padding: 0.45rem 0.5rem;
+            border: var(--edge) solid var(--line);
+            border-radius: min(var(--radius), 8px);
+            background: transparent;
+            color: inherit;
+            font-family: inherit;
+            -webkit-user-select: text;
+            user-select: text;
+        }
+        .settings select { width: auto; }
 
-            .progress > div {
-                color: white;
-            }
+        .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.55rem; padding: 0.7rem 0 0.2rem; border-top: var(--edge) solid var(--line); }
+        .theme {
+            appearance: none;
+            -webkit-appearance: none;
+            border: var(--edge) solid var(--line);
+            border-radius: min(var(--radius), 12px);
+            padding: 0.35rem;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            font: 500 0.72rem/1.2 var(--ui-font);
+            touch-action: manipulation;
+        }
+        .theme .sw { display: grid; place-items: center; height: 2.6rem; border-radius: min(var(--radius), 8px); border: 1px solid rgba(128, 128, 128, 0.35); font: 700 1.2rem ui-monospace, Menlo, monospace; }
+        .theme[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+        .switch { position: relative; width: 52px; height: 32px; flex: none; }
+        .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+        .switch span { position: absolute; inset: 0; border-radius: 16px; background: var(--line); transition: background 0.15s; }
+        .switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--panel); box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform 0.15s; }
+        .switch input:checked + span { background: var(--accent); }
+        .switch input:checked + span::after { transform: translateX(20px); }
+        .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+        .btn {
+            appearance: none;
+            -webkit-appearance: none;
+            font: inherit;
+            padding: 0.55rem 1rem;
+            border-radius: min(var(--radius), 10px);
+            border: var(--edge) solid var(--line);
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .btn.danger { color: #e5484d; border-color: currentColor; }
+        .btn.primary { background: var(--accent); color: var(--panel); border-color: transparent; font-weight: 600; }
+
+        /* ---------- Confetti ---------- */
+        .confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+        /* ---------- Timer bar ---------- */
+        .timerbar {
+            position: absolute;
+            top: calc(0.5rem + env(safe-area-inset-top));
+            left: 0.5rem;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            z-index: 10;
+            font-family: var(--font);
+            text-align: left;
+        }
+        .tbtn {
+            appearance: none;
+            -webkit-appearance: none;
+            border: 0;
+            background: transparent;
+            color: inherit;
+            font: inherit;
+            min-width: 44px;
+            height: 44px;
+            padding: 0 6px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            opacity: 0.85;
+            touch-action: manipulation;
+        }
+        .tbtn:hover, .tbtn:focus-visible { opacity: 1; }
+        .tbtn:focus-visible { outline: 2px solid var(--accent); }
+        .tbtn:active { background: rgba(128, 128, 128, 0.2); }
+        .tbtn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .time { display: flex; flex-direction: column; line-height: 1.15; min-width: 4.2rem; font-variant-numeric: tabular-nums; }
+        .time strong { font-size: 1.15rem; }
+        .time small { font-size: 0.7rem; opacity: 0.75; white-space: nowrap; }
+
+        /* ---------- Stats ---------- */
+        .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.6rem; margin-bottom: 0.5rem; }
+        .stat { border: var(--edge) solid var(--line); border-radius: min(var(--radius), 12px); padding: 0.6rem 0.75rem; }
+        .stat b { display: block; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+        .stat span { font-size: 0.75rem; opacity: 0.7; }
+        .hint { margin: 0.2rem 0 0.6rem; font-size: 0.8rem; opacity: 0.7; }
+        .laps { list-style: none; margin: 0; padding: 0 0.25rem 0 0; max-height: 40dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .laps li { display: grid; grid-template-columns: 5.2rem 1fr 3.2rem 2.25rem; gap: 0.5rem; align-items: center; padding: 0.15rem 0; font-variant-numeric: tabular-nums; font-size: 0.9rem; border-top: 1px solid var(--line); }
+        .laps .x { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: #e5484d; font: 400 1.6rem/1 var(--ui-font); width: 2.25rem; height: 2.25rem; border-radius: 50%; cursor: pointer; touch-action: manipulation; }
+        .laps .x:active { background: rgba(229, 72, 77, 0.18); }
+        .laps .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+        .laps .bar i { display: block; height: 100%; background: var(--accent); opacity: 0.55; border-radius: 5px; }
+        .laps li.fast .bar i { opacity: 1; }
+        .laps li.slow .bar i { background: #e5484d; opacity: 0.8; }
+        .laps .t { text-align: right; }
+        .laps small { opacity: 0.6; }
+        .empty { opacity: 0.65; padding: 0.75rem 0; font-size: 0.9rem; }
+        .btnrow { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.9rem; }
+
+
+        @media (min-width: 640px) { .themes { grid-template-columns: repeat(4, 1fr); } }
+
+        /* ===== Layout themes: these restructure the app, not just recolour it ===== */
+
+        /* "Pixel Sky": after average.football (noise-cloud sky that dissolves to white, chips, retro windows) */
+        :root[data-theme="sky"] {
+            --bg: #ffffff; --fg: #1e1e1e; --accent: #c4259c;
+            --fill: rgba(212, 155, 0, 0.4);
+            --panel: #ffffff; --panel-fg: #1e1e1e; --line: #1e1e1e;
+            --radius: 0px; --edge: 2px; --shadow: 4px 4px 0 #1e1e1e;
+            --font: Inter, ui-sans-serif, system-ui, sans-serif;
+            --win-bg: #dcdcdc; --win-title-bg: #1e1e1e; --win-title-fg: #ffffff;
+        }
+        /* "Gilded": ported from the winter-grain generator (gilded / ribbon / 1204), WebGL-rendered at runtime */
+        :root[data-theme="gilded"] {
+            --bg: #02100a; --fg: #fff7e0; --accent: #fff7e0;
+            --fill: rgba(255, 247, 224, 0.15);
+            --panel: rgba(2, 16, 10, 0.92); --panel-fg: #fff7e0; --line: rgba(255, 247, 224, 0.3);
+            --radius: 22px;
+            --font: "Instrument Serif", "Bodoni 72", Didot, "Playfair Display", Georgia, serif;
         }
 
-         /* prevent pull-to-refresh for Safari 16+ */
-         @media screen and (pointer: coarse) {
-            @supports (-webkit-backdrop-filter: blur(1px)) and (overscroll-behavior-y: none)  {
-                html {
-                    min-height: 100%;
-                    overscroll-behavior-y: none;
-                }
-            }
+        /* ---- shared by both layouts ---- */
+        :root[data-layout="sky"] .bgart, :root[data-layout="poster"] .bgart { display: block; position: absolute; z-index: 0; pointer-events: none; }
+        :root[data-layout="sky"] .progress, :root[data-layout="sky"] .progress-label,
+        :root[data-layout="poster"] .progress, :root[data-layout="poster"] .progress-label { display: none; }
+        :root[data-layout="sky"] .tagline, :root[data-layout="poster"] .tagline { display: inline-flex; align-items: center; gap: 0.6rem; }
+
+        /* ---- Pixel Sky ---- */
+        :root[data-layout="sky"] .bgart { top: 0; left: 0; width: 100%; height: 22rem; image-rendering: pixelated; }
+        @media (max-width: 767px) { :root[data-layout="sky"] .bgart { height: 16rem; } }
+        :root[data-layout="sky"] .brand {
+            display: block; position: absolute; z-index: 10;
+            top: calc(1rem + env(safe-area-inset-top)); left: 1rem;
+            background: #fff; padding: 0.25rem 0.5rem;
+            font: 500 1.25rem/1.3 var(--font); letter-spacing: -0.03em;
         }
-        /* prevent pull-to-refresh for Safari 9~15 */
-        @media screen and (pointer: coarse) {
-            @supports (-webkit-backdrop-filter: blur(1px)) and (not (overscroll-behavior-y: none))  {
-                html {
-                    height: 100vh;
-                    overflow: hidden;
-                }
-                body {
-                    margin: 0px;
-                    max-height: 100vh; /* or `height: calc(100% - 16px);` if body has default margin */
-                    overflow: auto;
-                    -webkit-overflow-scrolling: touch;
-                }
-                /* in this case to disable pinch-zoom, set `touch-action: pan-x pan-y;` on `body` instead of `html` */
-            }
+        :root[data-layout="sky"] .brand span { color: var(--accent); }
+        :root[data-layout="sky"] .gear {
+            top: calc(1rem + env(safe-area-inset-top)); right: 1rem;
+            width: 2.25rem; height: 2.25rem; border-radius: 0; opacity: 1;
+            background: #fff; color: var(--fg); border: 1px solid var(--fg);
+        }
+        :root[data-layout="sky"] .gear svg { width: 18px; height: 18px; }
+        :root[data-layout="sky"] .timerbar {
+            top: calc(3.7rem + env(safe-area-inset-top)); left: 1rem; height: auto; gap: 6px;
+            font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        }
+        :root[data-layout="sky"] .tbtn { background: #fff; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; min-width: 2.25rem; height: 2.25rem; opacity: 1; padding: 0; }
+        :root[data-layout="sky"] .tbtn:active { background: var(--fg); color: #fff; }
+        :root[data-layout="sky"] .time { background: #fff; color: var(--fg); border: 1px solid var(--fg); height: 2.25rem; padding: 0 0.5rem; justify-content: center; min-width: 4.5rem; }
+        :root[data-layout="sky"] .time strong { font-size: 0.95rem; }
+        :root[data-layout="sky"] .time small { font-size: 0.65rem; opacity: 0.85; }
+        :root[data-layout="sky"] .readout {
+            top: calc(6.4rem + env(safe-area-inset-top)); left: 1rem; transform: none;
+            align-items: flex-start; text-align: left;
+        }
+        :root[data-layout="sky"] .count {
+            font: 500 clamp(5rem, 26vw, 9rem)/0.9 var(--font); letter-spacing: -0.05em;
+            font-variant-numeric: tabular-nums; color: var(--fg);
+        }
+        :root[data-layout="sky"] .tagline, :root[data-layout="sky"] .step-hint {
+            background: #fff; color: var(--fg); padding: 0.25rem 0.5rem; margin-top: 0.7rem; opacity: 1;
+            font: 0.85rem/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        }
+        :root[data-layout="sky"] .step-hint { position: static; transform: none; margin-top: 0.4rem; }
+        :root[data-layout="sky"] .tagline .bar { display: inline-block; width: 60px; height: 6px; background: #fff; border: 1px solid var(--fg); }
+        :root[data-layout="sky"] .tagline .bar i { display: block; height: 100%; background: #d49b00; }
+        /* + / - as retro windows with a dark title bar */
+        :root[data-layout="sky"] .but {
+            position: absolute; left: 1rem; right: 1rem; width: auto; max-width: 1008px;
+            margin: 3px auto; padding-top: 1.5rem;
+            background: var(--win-bg); color: var(--fg);
+            border: 1px solid var(--fg); outline: 1px solid var(--fg); outline-offset: 2px;
+            font: 500 clamp(3rem, 12vw, 5rem)/1 var(--font); z-index: 2;
+        }
+        :root[data-layout="sky"] .but::before {
+            content: attr(data-title); position: absolute; top: 0; left: 0; right: 0;
+            padding: 0.125rem 0.5rem; background: var(--win-title-bg); color: var(--win-title-fg);
+            font: 0.8125rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; text-align: left;
+        }
+        :root[data-layout="sky"] .but:active { filter: none; background: #c4c4c4; }
+        /* the + window fills the space between the count and the - window */
+        :root[data-layout="sky"] .but.plus  { top: calc(18.5rem + env(safe-area-inset-top)); bottom: calc(1.25rem + 7rem + 1rem + env(safe-area-inset-bottom)); height: auto; }
+        :root[data-layout="sky"] .but.minus { height: 7rem; bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+        @media (max-height: 640px) {
+            :root[data-layout="sky"] .but.plus  { top: auto; height: 36%; bottom: calc(1.25rem + 4.5rem + 1rem + env(safe-area-inset-bottom)); }
+            :root[data-layout="sky"] .but.minus { height: 4.5rem; }
+        }
+
+        /* ---- Gilded ---- */
+        /* gradient fallback, shown until (or if) the WebGL backdrop is drawn */
+        :root[data-layout="poster"] #app { background-color: #02100a; background-image: linear-gradient(155deg, #02100a 0%, #047a3c 45%, #02100a 100%); }
+        :root[data-layout="poster"] .bgart { left: 0; top: 0; width: 100%; height: 100%; }
+        :root[data-layout="poster"] .readout { top: 43%; }
+        :root[data-layout="poster"] .count {
+            font-size: clamp(7rem, 42vw, 17rem); line-height: 0.85; font-weight: 400; font-style: italic; text-transform: uppercase;
+            color: var(--accent);
+            /* the generator's three-layer white halo */
+            text-shadow: 0 0 0.05em rgba(255, 255, 255, 0.9), 0 0 0.13em rgba(255, 255, 255, 0.7), 0 0 0.28em rgba(255, 255, 255, 0.55);
+        }
+        :root[data-layout="poster"] .readout::before, :root[data-layout="poster"] .readout::after {
+            content: ""; position: absolute; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z'/%3E%3C/svg%3E") center / contain no-repeat;
+            filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 14px rgba(255, 244, 214, 0.6));
+        }
+        :root[data-layout="poster"] .readout::before { width: 2.6rem; height: 2.6rem; left: -3%; top: -4%; }
+        :root[data-layout="poster"] .readout::after  { width: 1.3rem; height: 1.3rem; right: -1%; bottom: 3.2rem; }
+        :root[data-layout="poster"] .tagline {
+            margin-top: 2rem; padding: 0.6rem 1.6rem; border: 1.5px solid currentColor; border-radius: 999px;
+            font-size: 0.85rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--fg);
+            text-shadow: 0 0 8px rgba(255, 240, 200, 0.5); white-space: nowrap;
+        }
+        :root[data-layout="poster"] .step-hint { margin-top: 3.6rem; letter-spacing: 0.15em; }
+        /* + is the whole upper area; - is an outline pill */
+        :root[data-layout="poster"] .but { font-size: 0; font-family: var(--font); }
+        :root[data-layout="poster"] .but.plus {
+            height: calc(100% - 8rem - env(safe-area-inset-bottom)); align-items: flex-end; padding-bottom: 1.1rem;
+        }
+        :root[data-layout="poster"] .but.plus::after, :root[data-layout="poster"] .but.minus::after {
+            font: 0.78rem/1 var(--font); letter-spacing: 0.24em; text-transform: uppercase;
+        }
+        :root[data-layout="poster"] .but.plus::after { content: "tap anywhere to add"; opacity: 0.65; }
+        :root[data-layout="poster"] .but.minus {
+            position: absolute; left: 50%; bottom: calc(2rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+            width: min(70vw, 20rem); height: 3.25rem; border: 1.5px solid currentColor; border-radius: 999px;
+        }
+        :root[data-layout="poster"] .but.minus::after { content: "\2212  remove"; }
+        :root[data-layout="poster"] .but:active { background: rgba(255, 246, 224, 0.12); filter: none; }
+        :root[data-layout="poster"] .timerbar, :root[data-layout="poster"] .gear { text-shadow: 0 0 8px rgba(0, 0, 0, 0.5); }
+        :root[data-layout="poster"] dialog.settings { -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+
+
+        /* ===== Light CRT filter: Apple ][, DOS, Game Boy, C64 =====
+           scanlines + a soft vignette sit over the page (never over the settings sheets), and the text
+           gets a faint phosphor glow. Tuned per theme with --crt-line and --crt-glow. */
+        :root[data-theme="apple2"] #app::after, :root[data-theme="dos"] #app::after,
+        :root[data-theme="gameboy"] #app::after, :root[data-theme="c64"] #app::after {
+            content: ""; position: absolute; inset: 0; z-index: 7; pointer-events: none;
+            background:
+                repeating-linear-gradient(0deg, var(--crt-line) 0 1px, transparent 1px 3px),
+                radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.34) 100%);
+        }
+        :root[data-theme="apple2"] #app, :root[data-theme="dos"] #app,
+        :root[data-theme="c64"] #app { text-shadow: 0 0 8px var(--crt-glow); }
+        :root[data-theme="apple2"] .count, :root[data-theme="dos"] .count, :root[data-theme="c64"] .count { text-shadow: 0 0 0.12em var(--crt-glow), 0 0 0.35em var(--crt-glow); }
+        :root[data-theme="apple2"] dialog.settings, :root[data-theme="dos"] dialog.settings,
+        :root[data-theme="gameboy"] dialog.settings, :root[data-theme="c64"] dialog.settings,
+        :root[data-theme="apple2"] dialog.settings *, :root[data-theme="dos"] dialog.settings *,
+        :root[data-theme="c64"] dialog.settings * { text-shadow: none; }
+
+        /* C64: the light-blue border around a blue screen, raster-bar progress, and bright palette colours */
+        :root[data-theme="c64"] #app::before {
+            content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+            box-shadow: inset 0 0 0 var(--c64-border) #a59fff;
+        }
+        :root[data-theme="c64"] .count { color: var(--c64-tap, #eeee77); transition: color 0.12s steps(2); }
+        :root[data-theme="c64"] .but.plus  { color: #aaff66; }
+        :root[data-theme="c64"] .but.minus { color: #ff7777; }
+        :root[data-theme="c64"] .gear      { top: calc(var(--c64-border) + 0.25rem); right: calc(var(--c64-border) + 0.25rem); }
+        :root[data-theme="c64"] .timerbar  { top: calc(var(--c64-border) + 0.25rem); left: calc(var(--c64-border) + 0.25rem); }
+        :root[data-theme="c64"] .progress-label { left: calc(var(--c64-border) + 0.5rem); bottom: calc(var(--c64-border) + 0.4rem); color: #aaffee; }
+        :root[data-theme="c64"] .laps .bar i { background: #aaffee; }
+
+
+        /* ===== Synthwave: animated outrun scene (canvas), count sits on the sun ===== */
+        :root[data-layout="synth"] .bgart { display: block; position: absolute; z-index: 0; pointer-events: none; inset: 0; width: 100%; height: 100%; }
+        :root[data-layout="synth"] .readout { top: var(--sun-y, 36%); }
+        :root[data-layout="synth"] .count {
+            color: #fff; font-style: italic; font-weight: 700; letter-spacing: 0.02em;
+            text-shadow: 0 0 0.05em #fff, 0 0 0.16em #ff2bd6, 0 0 0.42em rgba(255, 43, 214, 0.75);
+        }
+        :root[data-layout="synth"] .but { color: #2bfff1; text-shadow: 0 0 0.35em rgba(43, 255, 241, 0.8); }
+        /* keep the + clear of the count sitting on the sun */
+        :root[data-layout="synth"] .but.plus { align-items: flex-start; padding-top: calc(3.2rem + env(safe-area-inset-top)); }
+        :root[data-layout="synth"] .but:active { background: rgba(43, 255, 241, 0.1); filter: none; }
+        :root[data-layout="synth"] .timerbar, :root[data-layout="synth"] .gear { color: #2bfff1; text-shadow: 0 0 8px rgba(43, 255, 241, 0.6); }
+        :root[data-layout="synth"] .progress-label { color: #2bfff1; text-shadow: 0 0 8px rgba(43, 255, 241, 0.6); }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { transition: none !important; }
         }
     </style>
+</head>
+<body>
+    <main id="app" v-cloak>
+        <canvas class="bgart" ref="bgart" aria-hidden="true"></canvas>
+        <div class="brand" aria-hidden="true">stitch<span>.</span>counter</div>
+
+        <button class="but plus" data-title="add stitch" type="button" aria-label="Add stitch" @click="change(1)">+</button>
+        <div class="readout">
+            <div class="count" role="status" aria-live="polite">{{ count }}</div>
+            <div class="tagline">
+                <span>{{ goal > 0 ? progress + ' of ' + goal : 'stitches' }}</span>
+                <span class="bar" v-if="goal > 0"><i :style="{ width: progressHeight }"></i></span>
+            </div>
+            <div class="step-hint" v-if="settings.step > 1">±{{ settings.step }}</div>
+        </div>
+        <button class="but minus" data-title="remove stitch" type="button" aria-label="Remove stitch" @click="change(-1)">&minus;</button>
+
+        <template v-if="goal > 0">
+            <div class="progress"></div>
+            <div class="progress-label">{{ progress }} of {{ goal }}</div>
+        </template>
+
+        <button class="gear" type="button" aria-label="Settings" @click="openSettings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+
+        <canvas class="confetti" ref="confetti" aria-hidden="true"></canvas>
+
+        <div class="timerbar" v-if="settings.timer">
+            <button class="tbtn" type="button" :aria-label="timer.startedAt ? 'Pause timer' : 'Start timer'" @click="toggleTimer">
+                <svg v-if="timer.startedAt" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+                <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+            </button>
+            <div class="time" role="timer">
+                <strong>{{ fmt(elapsed) }}</strong>
+                <small>Row {{ timer.laps.length + 1 }} &middot; {{ fmt(lapElapsed) }}</small>
+            </div>
+            <button class="tbtn" type="button" aria-label="Rows and stats" @click="openStats">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>
+            </button>
+        </div>
+
+        <dialog class="settings" ref="stats" aria-labelledby="stats-title" @click="onDialogClick">
+            <h2>
+                <span id="stats-title">Rows &amp; stats</span>
+                <button class="btn primary" type="button" @click="$refs.stats.close()">Done</button>
+            </h2>
+            <div v-if="!timer.laps.length" class="empty">No rows yet. Start the timer, then every <b>+</b> or <b>&minus;</b> tap records a row and restarts the row clock.</div>
+            <template v-else>
+                <div class="stats-grid">
+                    <div class="stat"><b>{{ timer.laps.length }}</b><span>Rows</span></div>
+                    <div class="stat"><b>{{ fmt(stats.total) }}</b><span>Time in rows</span></div>
+                    <div class="stat"><b>{{ fmt(stats.avg) }}</b><span>Average row</span></div>
+                    <div class="stat"><b>{{ stats.rate }}</b><span>Stitches / min</span></div>
+                    <div class="stat"><b>{{ fmt(stats.fastest) }}</b><span>Fastest row</span></div>
+                    <div class="stat"><b>{{ fmt(stats.slowest) }}</b><span>Slowest row</span></div>
+                </div>
+                <p class="hint">Tapped by accident? Remove the row with &times;: its time folds into the next row so the totals stay right.</p>
+                <ul class="laps">
+                    <li v-for="l in lapRows" :key="l.id" :class="{ fast: l.fast, slow: l.slow }">
+                        <span>Row {{ l.row }}<br><small>{{ l.label }} &rarr; {{ l.count }}</small></span>
+                        <span class="bar"><i :style="{ width: l.pct + '%' }"></i></span>
+                        <span class="t">{{ fmt(l.ms) }}</span>
+                        <button class="x" type="button" :aria-label="'Remove row ' + l.row" @click="removeLap(l.index)">&times;</button>
+                    </li>
+                </ul>
+            </template>
+            <div class="btnrow">
+                <button class="btn danger" type="button" @click="resetTimer(true)">Reset timer &amp; rows</button>
+            </div>
+        </dialog>
+
+        <dialog class="settings" ref="dialog" aria-labelledby="settings-title" @click="onDialogClick">
+            <h2>
+                <span id="settings-title">Settings</span>
+                <button class="btn primary" type="button" @click="closeSettings">Done</button>
+            </h2>
+
+            <div class="section">Counter</div>
+            <label class="row">
+                <span>Goal<small>Shows a progress fill. 0 turns it off.</small></span>
+                <input type="number" inputmode="numeric" min="0" step="1" v-model.number="goal">
+            </label>
+            <label class="row">
+                <span>Count by<small>Stitches added per tap</small></span>
+                <select v-model.number="settings.step">
+                    <option :value="1">1</option>
+                    <option :value="2">2</option>
+                    <option :value="5">5</option>
+                    <option :value="10">10</option>
+                </select>
+            </label>
+            <label class="row">
+                <span>Allow negative counts</span>
+                <span class="switch"><input type="checkbox" v-model="settings.allowNegative"><span></span></span>
+            </label>
+
+            <div class="section">Row timer</div>
+            <label class="row">
+                <span>Show timer<small>Every + or &minus; tap while it runs records a row</small></span>
+                <span class="switch"><input type="checkbox" v-model="settings.timer"><span></span></span>
+            </label>
+            <label class="row" v-if="settings.timer">
+                <span>Taps per row<small>1 = every tap is a row. Higher groups taps into one row.</small></span>
+                <input type="number" inputmode="numeric" min="1" step="1" v-model.number="settings.tapsPerLap">
+            </label>
+
+            <div class="section">Feedback</div>
+            <label class="row">
+                <span>Confetti<small>Celebrate when you hit your goal</small></span>
+                <span class="switch"><input type="checkbox" v-model="settings.confetti"><span></span></span>
+            </label>
+            <label class="row">
+                <span>Click sound</span>
+                <span class="switch"><input type="checkbox" v-model="settings.sound"><span></span></span>
+            </label>
+            <label class="row" v-if="canVibrate">
+                <span>Vibrate</span>
+                <span class="switch"><input type="checkbox" v-model="settings.vibrate"><span></span></span>
+            </label>
+            <label class="row" v-if="canWakeLock">
+                <span>Keep screen on<small>Stops the screen sleeping while you work</small></span>
+                <span class="switch"><input type="checkbox" v-model="settings.keepAwake"><span></span></span>
+            </label>
+
+            <div class="section">Data</div>
+            <div class="row">
+                <span>Reset count<small>Sets the count back to 0</small></span>
+                <button class="btn danger" type="button" @click="reset">Reset</button>
+            </div>
+
+            <div class="section">Theme</div>
+            <div class="themes">
+                <button v-for="t in themes" :key="t.id" type="button" class="theme"
+                        :aria-pressed="settings.theme === t.id" :aria-label="t.name + ' theme'"
+                        @click="settings.theme = t.id">
+                    <span class="sw" :style="{ background: t.swatch, color: t.accent }">12</span>
+                    <span>{{ t.name }}</span>
+                </button>
+            </div>
+        </dialog>
+    </main>
+
+    <script>
+        const COUNT_KEY = 'stitch.ope.cool';            // { count, goal } (unchanged from the old version)
+        const SETTINGS_KEY = 'stitch.ope.cool:settings';
+
+        const THEMES = [
+            { id: 'auto', name: 'Auto', swatch: 'linear-gradient(135deg, #f1f1ea 50%, #006cb8 50%)', accent: '#8a8a8a' },
+            { id: 'light', name: 'Light', swatch: '#f1f1ea', accent: '#006cb8' },
+            { id: 'dark', name: 'Dark blue', swatch: '#006cb8', accent: '#f1f1ea' },
+            { id: 'apple2', name: 'Apple ][', swatch: '#030a03', accent: '#33ff33' },
+            { id: 'dos', name: 'DOS', swatch: '#0000aa', accent: '#ffff55' },
+            { id: 'gameboy', name: 'Game Boy', swatch: '#9bbc0f', accent: '#0f380f' },
+            { id: 'c64', name: 'C64', swatch: '#352879', accent: '#ffffff' },
+            { id: 'candycane', name: 'Candy Cane', swatch: '#f7f4ee', accent: '#c8372d' },
+            { id: 'synthwave', name: 'Synthwave', layout: 'synth', swatch: 'linear-gradient(180deg, #12002b 0%, #3b0a57 42%, #ff8a3a 50%, #ff2fa0 56%, #12002b 57%, #7a1a9b 70%, #ff2bd6 100%)', accent: '#2bfff1' },
+            { id: 'sky', name: 'Pixel Sky', layout: 'sky', swatch: 'linear-gradient(180deg, #6fb0d8 0%, #9b6bff 35%, #f050c8 60%, #ffffff 100%)', accent: '#ffffff' },
+            { id: 'gilded', name: 'Gilded', layout: 'poster', swatch: 'linear-gradient(150deg, #02100a 0%, #047a3c 38%, #ffb81f 58%, #d9101f 72%, #02100a 100%)', accent: '#fff7e0' },
+            { id: 'vaporwave', name: 'Vaporwave', swatch: 'linear-gradient(135deg, #ff9ed8, #01cdfe)', accent: '#4b1d7a' },
+        ];
+
+        // ---------- Confetti (tiny canvas effect, no dependency) ----------
+        function launchConfetti(canvas, accent) {
+            const dpr = window.devicePixelRatio || 1;
+            const w = canvas.width = window.innerWidth * dpr;
+            const h = canvas.height = window.innerHeight * dpr;
+            const ctx = canvas.getContext('2d');
+            const colors = [accent, '#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff9ff3'];
+            const pieces = Array.from({ length: 180 }, (_, i) => {
+                const fromLeft = i % 2 === 0;
+                const angle = (fromLeft ? -60 : -120) * Math.PI / 180 + (Math.random() - 0.5) * 0.8;
+                const speed = (12 + Math.random() * 14) * dpr;
+                return {
+                    x: (fromLeft ? 0.05 : 0.95) * w,
+                    y: h * 0.75,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: (6 + Math.random() * 6) * dpr,
+                    rot: Math.random() * Math.PI * 2,
+                    vr: (Math.random() - 0.5) * 0.4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    round: Math.random() < 0.25,
+                };
+            });
+            const start = performance.now();
+            const duration = 4000;
+            (function frame(now) {
+                const t = now - start;
+                ctx.clearRect(0, 0, w, h);
+                for (const p of pieces) {
+                    p.vy += 0.35 * dpr;   // gravity
+                    p.vx *= 0.99;         // air drag
+                    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+                    ctx.save();
+                    ctx.globalAlpha = Math.max(0, Math.min(1, (duration - t) / 1000));
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2); ctx.fill(); }
+                    else ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                    ctx.restore();
+                }
+                if (t < duration) requestAnimationFrame(frame);
+                else ctx.clearRect(0, 0, w, h);
+            })(start);
+        }
+
+
+        // ---------- Generated backdrops (no image assets) ----------
+        function mulberry32(a) {
+            return () => {
+                a = (a + 0x6D2B79F5) | 0;
+                let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+        const hexRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+        function ramp(stops, t) {
+            if (t <= stops[0][0]) return hexRgb(stops[0][1]);
+            for (let i = 1; i < stops.length; i++) {
+                if (t <= stops[i][0]) {
+                    const [t0, c0] = stops[i - 1], [t1, c1] = stops[i];
+                    const k = (t - t0) / (t1 - t0), a = hexRgb(c0), b = hexRgb(c1);
+                    return a.map((v, j) => v + (b[j] - v) * k);
+                }
+            }
+            return hexRgb(stops[stops.length - 1][1]);
+        }
+        // Fractal value noise, seeded so a theme always looks the same.
+        function makeFbm(rand) {
+            const N = 37;
+            const lat = Float32Array.from({ length: N * N }, () => rand());
+            const at = (a, b) => lat[(((b % N) + N) % N) * N + (((a % N) + N) % N)];
+            const sm = (t) => t * t * (3 - 2 * t);
+            const vnoise = (x, y) => {
+                const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+                const top = at(xi, yi) + (at(xi + 1, yi) - at(xi, yi)) * sm(xf);
+                const bot = at(xi, yi + 1) + (at(xi + 1, yi + 1) - at(xi, yi + 1)) * sm(xf);
+                return top + (bot - top) * sm(yf);
+            };
+            return (x, y) => {
+                let v = 0, amp = 0.5, f = 1;
+                for (let o = 0; o < 5; o++) { v += amp * vnoise(x * f, y * f); amp /= 2; f *= 2; }
+                return v / 0.97;
+            };
+        }
+        const clamp01 = (v) => Math.min(1, Math.max(0, v));
+        const smoothstep = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+        // average.football's sky: noise clouds through a colour ramp, per-pixel grain, stochastic dissolve to white.
+        function skyPixels(W, H) {
+            const rand = mulberry32(20240607);
+            const fbm = makeFbm(rand);
+            const stops = [[0, '#4f9fd0'], [0.3, '#6fb0d8'], [0.5, '#9b6bff'], [0.68, '#f050c8'], [0.86, '#ff7bd8'], [1, '#ffd6f2']];
+            const out = new Uint8ClampedArray(W * H * 4);
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const n = clamp01((fbm(x / 70, y / 55) - 0.3) * 1.7 + 0.12 * (y / H));
+                    let c = ramp(stops, clamp01(n + (rand() - 0.5) * 0.12));
+                    const t = smoothstep(0, 1, (y / H - 0.4) / 0.57);
+                    if (rand() < t) c = [255, 255, 255];
+                    const i = (y * W + x) * 4;
+                    out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255;
+                }
+            }
+            return out;
+        }
+
+        // Gilded: a port of the winter-grain generator (palette "gilded", composition "ribbon", seed 1204,
+        // warp 45 / softness 50 / grain 45). Soft elliptical colour blobs are warped by noise in a fragment
+        // shader and film grain is added per pixel. Positions come from the same seeded recipe.
+        const GILDED = {
+            seed: 1204, warp: 0.45, soft: 0.5, grain: 0.45, calm: 0.22,
+            palette: ['#02100a', '#047a3c', '#d9101f', '#ffb81f', '#ffe6a0', '#fff7e0'],
+        };
+        // blobs: [colourIndex, cx, cy, rx, ry, angle, opacity]
+        function ribbonRecipe(sd) {
+            const r = mulberry32(sd), j = (a, b) => a + (b - a) * r(), flip = r() < 0.5 ? -1 : 1, b = [];
+            const add = (c, x, y, rx, ry, a, o) => b.push([c, x, y, rx, ry, a, o]);
+            const a = flip * j(20, 42), y = j(0.55, 0.72), s = Math.sign(a);
+            add(1, j(0.1, 0.35), y + j(0.05, 0.15), j(0.8, 1), j(0.28, 0.4), -a, 0.95);
+            add(2, j(0.65, 0.95), y - j(0, 0.1), j(0.8, 1), j(0.15, 0.24), -a, 0.95);
+            add(3, j(0.4, 0.7), y + j(-0.04, 0.04), j(0.8, 1), j(0.07, 0.12), -a, 0.9);
+            add(4, j(0.6, 0.85), y - j(0.06, 0.12), j(0.35, 0.5), j(0.025, 0.045), -a, 0.9);
+            add(1, 0.5 - s * 0.35, j(0.02, 0.15), j(0.5, 0.7), j(0.12, 0.2), -a, 0.55);
+            add(0, j(0.3, 0.7), j(0.12, 0.25), 0.9, 0.3, -a, 0.85);
+            return b;
+        }
+        const GILDED_VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+        const GILDED_FS = `precision highp float;
+uniform vec2 res;uniform float seed,warp,soft,grain,calm;uniform vec3 base;uniform vec3 col[8];uniform vec4 pos[8];uniform vec2 ext[8];uniform int n;
+float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+void main(){
+ vec2 px=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);float S=sqrt(res.x*res.y)*.9;vec2 uv=px/res;
+ vec2 s=vec2(mod(seed,97.),mod(seed,89.));
+ vec2 d=vec2(vn(uv*vec2(2.4,3.)+s)-.5+.4*(vn(uv*5.+s.yx)-.5),vn(uv*vec2(2.4,3.)+s+19.7)-.5+.4*(vn(uv*5.+s+7.)-.5))*warp*.36*S;
+ vec2 w=px+d;vec3 c=base;
+ for(int i=0;i<8;i++){if(i>=n)break;
+  vec2 v=w-pos[i].xy*res;float a=pos[i].z;vec2 q=vec2(v.x*cos(a)+v.y*sin(a),-v.x*sin(a)+v.y*cos(a));
+  vec2 e=q/(ext[i]*S*(.75+soft*.5));float m=exp(-pow(dot(e,e),1.7-soft*.8))*pos[i].w;c=mix(c,col[i],m);}
+ vec2 t=(uv-vec2(.5,.42))/vec2(.55,.17);c=mix(c,base,calm*exp(-dot(t,t)));
+ vec2 g=floor(px/max(1.,min(res.x,res.y)/1300.));
+ float z=h(g+s)+h(g+s+31.)+h(g+s+67.)-1.5;float l=dot(c,vec3(.333));
+ c+=z*grain*(.07+.19*sqrt(clamp(l*(1.-l),0.,.25)));
+ gl_FragColor=vec4(c,1.);}`;
+        // Draw the Gilded backdrop into a 2D canvas at the given pixel size. Returns false without WebGL.
+        function drawGilded(out, w, h) {
+            const glc = document.createElement('canvas');
+            glc.width = w; glc.height = h;
+            const gl = glc.getContext('webgl', { preserveDrawingBuffer: true, antialias: false });
+            if (!gl) return false;
+            const pr = gl.createProgram();
+            for (const [t, src] of [[gl.VERTEX_SHADER, GILDED_VS], [gl.FRAGMENT_SHADER, GILDED_FS]]) {
+                const sh = gl.createShader(t);
+                gl.shaderSource(sh, src); gl.compileShader(sh);
+                if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return false;
+                gl.attachShader(pr, sh);
+            }
+            gl.linkProgram(pr); gl.useProgram(pr);
+            gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(pr, 'p');
+            gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+            const U = (k) => gl.getUniformLocation(pr, k);
+            const rgb = (hx) => hexRgb(hx).map(v => v / 255);
+            const blobs = ribbonRecipe(GILDED.seed), col = [], pos = [], ext = [];
+            for (let i = 0; i < 8; i++) {
+                const b = blobs[i] || [0, 0, 0, 1, 1, 0, 0];
+                col.push(...rgb(GILDED.palette[b[0]]));
+                pos.push(b[1], b[2], b[5] * Math.PI / 180, b[6]);
+                ext.push(b[3], b[4]);
+            }
+            gl.viewport(0, 0, w, h);
+            gl.uniform2f(U('res'), w, h); gl.uniform1f(U('seed'), GILDED.seed);
+            gl.uniform1f(U('warp'), GILDED.warp); gl.uniform1f(U('soft'), GILDED.soft);
+            gl.uniform1f(U('grain'), GILDED.grain); gl.uniform1f(U('calm'), GILDED.calm);
+            gl.uniform3fv(U('base'), rgb(GILDED.palette[0])); gl.uniform3fv(U('col'), col);
+            gl.uniform4fv(U('pos'), pos); gl.uniform2fv(U('ext'), ext); gl.uniform1i(U('n'), blobs.length);
+            gl.drawArrays(gl.TRIANGLES, 0, 3);
+            out.width = w; out.height = h;
+            out.getContext('2d').drawImage(glc, 0, 0);
+            const lose = gl.getExtension('WEBGL_lose_context');
+            if (lose) lose.loseContext();
+            return true;
+        }
+
+
+        // ---------- Synthwave: animated pseudo-3D outrun scene ----------
+        // A heightfield seen in perspective: a flat neon-magenta grid "road" down the middle, faceted blue
+        // wireframe mountains rising on both sides, scrolling toward you. A striped sun sits on the horizon.
+        let synthCtl = null;
+        const kickSynth = () => { if (synthCtl) synthCtl.kick(); };
+        const stopSynth = () => { if (synthCtl) { synthCtl.stop(); synthCtl = null; } };
+        function startSynth(canvas) {
+            stopSynth();
+            const ctx = canvas.getContext('2d');
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const fbm = makeFbm(mulberry32(8484));
+            const hash = (i, j) => { const x = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return x - Math.floor(x); };
+            const stars = Array.from({ length: 70 }, (_, n) => [hash(n, 1), hash(n, 2) * 0.92, 0.5 + hash(n, 3) * 1.1, hash(n, 4) * 6.28]);
+            const COLS = 14, DX = 0.8, ROAD = 2.4, ROWS = 46, DZ = 0.9, NEAR = 1.0, CAM = 1.1, BASE_SPEED = 2.6;
+            const FAR = NEAR + ROWS * DZ;
+            const SKY = [[0, '#05000d'], [0.55, '#190433'], [1, '#5a106c']];
+            const rgbStr = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+            const height = (i, j) => {
+                const rise = smoothstep(ROAD, ROAD + 2.4, Math.abs(i) * DX);
+                if (rise <= 0) return 0;
+                return rise * 5.2 * (0.25 + 1.3 * fbm(i * 0.45 + 3.1, j * 0.33 + 7.7)) * (0.7 + 0.6 * hash(i, j));
+            };
+            let W = 0, H = 0, horizon = 0, sunR = 0, sunCy = 0, focal = 0;
+            let scroll = 0, boost = 0, last = 0, raf = 0, HT = [], htBase = null;
+
+            const size = () => {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                W = window.innerWidth; H = window.innerHeight;
+                canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                horizon = H * 0.5; focal = H * 0.5;
+                sunR = Math.min(H * 0.2, W * 0.3); sunCy = horizon - sunR * 0.92;
+                document.documentElement.style.setProperty('--sun-y', (sunCy / H * 100).toFixed(1) + '%');
+            };
+            const heights = (base) => {
+                if (htBase === base) return;
+                HT = [];
+                for (let k = 0; k <= ROWS; k++) {
+                    const row = [];
+                    for (let c = 0; c <= COLS * 2; c++) row.push(height(c - COLS, base + k));
+                    HT.push(row);
+                }
+                htBase = base;
+            };
+
+            const draw = (t) => {
+                const cx = W / 2;
+                // sky
+                const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+                for (const [o, c] of SKY) sky.addColorStop(o, c);
+                ctx.globalAlpha = 1; ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon + 1);
+                // stars
+                for (const [sx, sy, sz, ph] of stars) {
+                    ctx.fillStyle = `rgba(255,255,255,${(0.2 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph))).toFixed(3)})`;
+                    ctx.fillRect(sx * W, sy * horizon * 0.9, sz, sz);
+                }
+                // halo + sun
+                const halo = ctx.createRadialGradient(cx, sunCy, sunR * 0.7, cx, sunCy, sunR * 2.2);
+                halo.addColorStop(0, 'rgba(255,47,160,0.5)'); halo.addColorStop(1, 'rgba(255,47,160,0)');
+                ctx.fillStyle = halo; ctx.fillRect(0, 0, W, horizon + 1);
+                ctx.save();
+                ctx.beginPath(); ctx.arc(cx, sunCy, sunR, 0, Math.PI * 2); ctx.clip();
+                const sg = ctx.createLinearGradient(0, sunCy - sunR, 0, sunCy + sunR);
+                sg.addColorStop(0, '#ffc000'); sg.addColorStop(0.42, '#ff8a3a'); sg.addColorStop(0.72, '#ff2fa0'); sg.addColorStop(1, '#c81fc0');
+                ctx.fillStyle = sg; ctx.fillRect(cx - sunR, sunCy - sunR, sunR * 2, sunR * 2);
+                // slits: thicker toward the bottom, drifting down
+                const phase = (t * 0.25) % 1, N = 9;
+                for (let j = 0; j < N; j++) {
+                    const p = ((j + phase) / N);
+                    const y = sunCy - sunR * 0.08 + p * sunR * 1.1;
+                    ctx.fillStyle = rgbStr(ramp(SKY, clamp01(y / horizon)));
+                    ctx.fillRect(cx - sunR, y, sunR * 2, 0.8 + p * p * sunR * 0.16);
+                }
+                ctx.restore();
+                // floor base
+                const fl = ctx.createLinearGradient(0, horizon, 0, H);
+                fl.addColorStop(0, '#2b0a46'); fl.addColorStop(0.12, '#0d0322'); fl.addColorStop(1, '#040010');
+                ctx.fillStyle = fl; ctx.fillRect(0, horizon, W, H - horizon);
+
+                // terrain, far to near
+                const base = Math.floor(scroll / DZ), frac = scroll / DZ - base;
+                heights(base);
+                const FILL_NEAR = [10, 3, 34], FILL_FAR = [59, 11, 85];
+                const nCols = COLS * 2 + 1;
+                const F = new Array(nCols), Nr = new Array(nCols);
+                ctx.lineJoin = 'round';
+                for (let k = ROWS; k >= 1; k--) {
+                    const dF = NEAR + (k - frac) * DZ, dN = Math.max(0.1, NEAR + (k - 1 - frac) * DZ);
+                    const fog = 1 - Math.pow(Math.min(1, dF / FAR), 1.4);
+                    for (let c = 0; c < nCols; c++) {
+                        const x = (c - COLS) * DX;
+                        F[c] = [cx + x * focal / dF, horizon + (CAM - HT[k][c]) * focal / dF];
+                        Nr[c] = [cx + x * focal / dN, horizon + (CAM - HT[k - 1][c]) * focal / dN];
+                    }
+                    // opaque face so nearer ridges hide what is behind them
+                    const m = Math.pow(1 - fog, 2);
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = rgbStr(FILL_NEAR.map((v, i) => v + (FILL_FAR[i] - v) * m));
+                    ctx.beginPath(); ctx.moveTo(F[0][0], F[0][1]);
+                    for (let c = 1; c < nCols; c++) ctx.lineTo(F[c][0], F[c][1]);
+                    for (let c = nCols - 1; c >= 0; c--) ctx.lineTo(Nr[c][0], Nr[c][1]);
+                    ctx.closePath(); ctx.fill();
+                    // wireframe: magenta on the road, blue on the mountains
+                    const pm = new Path2D(), pb = new Path2D();
+                    for (let c = 0; c < nCols - 1; c++) {
+                        const tgt = Math.abs(((c - COLS) + 0.5) * DX) < ROAD ? pm : pb;
+                        tgt.moveTo(F[c][0], F[c][1]); tgt.lineTo(F[c + 1][0], F[c + 1][1]);
+                        tgt.moveTo(Nr[c][0], Nr[c][1]); tgt.lineTo(Nr[c + 1][0], Nr[c + 1][1]);
+                    }
+                    for (let c = 0; c < nCols; c++) {
+                        const tgt = Math.abs((c - COLS) * DX) <= ROAD + 1e-6 ? pm : pb;
+                        tgt.moveTo(F[c][0], F[c][1]); tgt.lineTo(Nr[c][0], Nr[c][1]);
+                    }
+                    const lw = Math.max(0.7, Math.min(3.2, 0.9 + 2.2 / dF));
+                    ctx.globalAlpha = fog * 0.22; ctx.lineWidth = lw * 3.4;
+                    ctx.strokeStyle = '#ff1ec8'; ctx.stroke(pm); ctx.strokeStyle = '#1d6bff'; ctx.stroke(pb);
+                    ctx.globalAlpha = fog; ctx.lineWidth = lw;
+                    ctx.strokeStyle = '#ff5ae6'; ctx.stroke(pm); ctx.strokeStyle = '#4cd0ff'; ctx.stroke(pb);
+                }
+                ctx.globalAlpha = 1;
+            };
+
+            const frame = (now) => {
+                const dt = Math.min(0.05, (now - last) / 1000 || 0);
+                last = now;
+                boost *= Math.exp(-dt * 1.6);
+                scroll += (BASE_SPEED + boost) * dt;
+                draw(now / 1000);
+                raf = requestAnimationFrame(frame);
+            };
+
+            size();
+            if (reduce) draw(0); else raf = requestAnimationFrame(frame);
+            synthCtl = {
+                stop() { cancelAnimationFrame(raf); },
+                kick() { if (!reduce) boost = Math.min(boost + 5, 14); },   // each tap = a burst of speed
+                resize() { size(); htBase = null; if (reduce) draw(0); },
+            };
+        }
+
+        // C64 palette: the bright ones, cycled through as you tap
+        const C64_BRIGHTS = ['#eeee77', '#aaffee', '#ff7777', '#aaff66', '#cc44cc', '#dd8855', '#ffffff', '#0088ff'];
+
+        const pad2 = (n) => String(n).padStart(2, '0');
+        function fmt(ms) {
+            const s = Math.max(0, Math.floor(ms / 1000));
+            const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+            return h > 0 ? `${h}:${pad2(m)}:${pad2(s % 60)}` : `${m}:${pad2(s % 60)}`;
+        }
+
+        const DEFAULT_SETTINGS = {
+            theme: 'auto',
+            step: 1,
+            allowNegative: false,
+            sound: false,
+            vibrate: true,
+            keepAwake: false,
+            confetti: true,
+            timer: false,
+            tapsPerLap: 1,
+        };
+
+        const TIMER_KEY = 'stitch.ope.cool:timer';
+        // laps: [{ ms, delta, count, at }]  (delta = net count change in the lap, count = count at its end)
+        const freshTimer = () => ({ accumulated: 0, startedAt: null, laps: [], lapMark: 0, lapCount: 0, tapsSince: 0 });
+
+        function load(key) {
+            try {
+                const raw = window.localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function save(key, value) {
+            try {
+                window.localStorage.setItem(key, JSON.stringify(value));
+            } catch (e) { /* storage full or blocked (private mode); counter still works */ }
+        }
+
+        const toInt = (v, fallback = 0) => {
+            const n = Math.trunc(Number(v));
+            return Number.isFinite(n) ? n : fallback;
+        };
+
+        Vue.createApp({
+            data() {
+                const saved = load(COUNT_KEY);
+                return {
+                    count: toInt(saved.count),
+                    goal: Math.max(0, toInt(saved.goal)),
+                    settings: { ...DEFAULT_SETTINGS, ...load(SETTINGS_KEY) },
+                    themes: THEMES,
+                    canVibrate: typeof navigator.vibrate === 'function',
+                    canWakeLock: 'wakeLock' in navigator,
+                    audio: null,
+                    tapColor: 0,
+                    wakeLock: null,
+                    timer: { ...freshTimer(), ...load(TIMER_KEY) },
+                    now: Date.now(),
+                    ticker: null,
+                };
+            },
+            computed: {
+                tapsPerLap() {
+                    return Math.max(1, toInt(this.settings.tapsPerLap, 1));
+                },
+                elapsed() {
+                    return this.timer.accumulated + (this.timer.startedAt ? this.now - this.timer.startedAt : 0);
+                },
+                lapElapsed() {
+                    return Math.max(0, this.elapsed - this.timer.lapMark);
+                },
+                stats() {
+                    const laps = this.timer.laps;
+                    const times = laps.map(l => l.ms);
+                    const total = times.reduce((a, b) => a + b, 0);
+                    const stitches = laps.reduce((a, l) => a + (l.delta ?? l.stitches ?? 0), 0);
+                    return {
+                        total,
+                        avg: laps.length ? total / laps.length : 0,
+                        fastest: times.length ? Math.min(...times) : 0,
+                        slowest: times.length ? Math.max(...times) : 0,
+                        rate: total > 0 ? (stitches / (total / 60000)).toFixed(1) : '0',
+                    };
+                },
+                lapRows() {
+                    const { fastest, slowest } = this.stats;
+                    return this.timer.laps.map((l, i) => {
+                        const delta = l.delta ?? l.stitches ?? 0;
+                        return {
+                        ...l,
+                        id: l.at + ':' + i,
+                        index: i,
+                        row: i + 1,
+                        label: (delta > 0 ? '+' : delta < 0 ? '−' : '') + Math.abs(delta),
+                        count: l.count ?? '',
+                        pct: slowest ? Math.max(4, (l.ms / slowest) * 100) : 0,
+                        fast: this.timer.laps.length > 1 && l.ms === fastest,
+                        slow: this.timer.laps.length > 1 && l.ms === slowest,
+                        };
+                    }).reverse();
+                },
+                progress() {
+                    return Math.round((this.count / this.goal) * 100) + '%';
+                },
+                progressHeight() {
+                    if (!(this.goal > 0)) return '0%';
+                    return Math.min(100, Math.max(0, (this.count / this.goal) * 100)) + '%';
+                },
+            },
+            watch: {
+                count() { this.persistCount(); this.applyProgress(); },
+                goal(val) {
+                    // v-model.number gives '' while the field is empty
+                    const clean = Math.max(0, toInt(val));
+                    if (clean !== val) { this.goal = clean; return; }
+                    this.persistCount();
+                    this.applyProgress();
+                },
+                settings: {
+                    deep: true,
+                    handler() {
+                        save(SETTINGS_KEY, this.settings);
+                        this.applyTheme();
+                        this.syncWakeLock();
+                        this.syncTicker();
+                    },
+                },
+                timer: {
+                    deep: true,
+                    handler() { save(TIMER_KEY, this.timer); },
+                },
+            },
+            mounted() {
+                if (!THEMES.some(t => t.id === this.settings.theme)) this.settings.theme = 'auto';
+                this.applyTheme();
+                this.applyProgress();
+                this.syncWakeLock();
+                this.syncTicker();
+
+                // Wake locks are released when the tab is hidden; take it again on return.
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'visible') {
+                        this.now = Date.now();
+                        this.syncWakeLock();
+                    }
+                });
+
+                // The poster backdrop is rendered to the screen's shape, so redo it on rotate / window resize.
+                let resizeTimer = null;
+                window.addEventListener('resize', () => {
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(() => {
+                        const lay = document.documentElement.dataset.layout;
+                        if (lay === 'poster') this.paintBackdrop('poster');
+                        else if (lay === 'synth' && synthCtl) synthCtl.resize();
+                    }, 250);
+                });
+
+                // Keep multiple tabs / the PWA in step with each other.
+                window.addEventListener('storage', (e) => {
+                    if (e.key !== COUNT_KEY) return;
+                    const saved = load(COUNT_KEY);
+                    this.count = toInt(saved.count);
+                    this.goal = Math.max(0, toInt(saved.goal));
+                });
+            },
+            methods: {
+                change(direction) {
+                    const before = this.count;
+                    kickSynth();
+                    if (this.settings.theme === 'c64') {
+                        this.tapColor = (this.tapColor + 1) % C64_BRIGHTS.length;
+                        document.documentElement.style.setProperty('--c64-tap', C64_BRIGHTS[this.tapColor]);
+                    }
+                    const next = before + direction * this.settings.step;
+                    this.count = this.settings.allowNegative ? next : Math.max(0, next);
+                    this.feedback();
+
+                    // Goal reached by tapping (not on page load or tab sync).
+                    if (this.goal > 0 && before < this.goal && this.count >= this.goal) this.celebrate();
+
+                    // Every tap laps (every Nth tap if "taps per lap" is raised) while the timer runs.
+                    if (this.settings.timer) {
+                        const t = this.timer;
+                        if (t.startedAt) {
+                            if (++t.tapsSince >= this.tapsPerLap) this.lap();
+                        } else {
+                            // Paused / not started: these stitches aren't part of any timed lap.
+                            t.lapCount = this.count;
+                        }
+                    }
+                },
+                celebrate() {
+                    if (this.canVibrate && this.settings.vibrate) navigator.vibrate([60, 40, 60, 40, 120]);
+                    if (!this.settings.confetti) return;
+                    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffca3a';
+                    launchConfetti(this.$refs.confetti, accent);
+                },
+
+                // ---------- Row timer ----------
+                fmt,
+                syncTicker() {
+                    const need = this.settings.timer && !!this.timer.startedAt;
+                    if (need && !this.ticker) {
+                        this.now = Date.now();
+                        this.ticker = setInterval(() => { this.now = Date.now(); }, 250);
+                    } else if (!need && this.ticker) {
+                        clearInterval(this.ticker);
+                        this.ticker = null;
+                    }
+                },
+                toggleTimer() {
+                    const t = this.timer;
+                    this.now = Date.now();
+                    if (t.startedAt) {
+                        t.accumulated += this.now - t.startedAt;
+                        t.startedAt = null;
+                    } else {
+                        // First start of a fresh timer: stitches in row 1 count from here.
+                        if (t.accumulated === 0 && !t.laps.length) t.lapCount = this.count;
+                        t.startedAt = this.now;
+                    }
+                    this.syncTicker();
+                },
+                // Close the current lap and start the next one (lap clock resets to 0).
+                lap() {
+                    this.now = Date.now();
+                    const t = this.timer;
+                    const elapsed = this.elapsed;
+                    const ms = elapsed - t.lapMark;
+                    t.tapsSince = 0;
+                    if (elapsed <= 0 || ms <= 0) return;
+                    t.laps.push({ ms, delta: this.count - t.lapCount, count: this.count, at: this.now });
+                    t.lapMark = elapsed;
+                    t.lapCount = this.count;
+                },
+                // Remove an accidental lap. Its time folds into the following lap (or the lap in
+                // progress), because that time really did pass; its stitches are dropped.
+                removeLap(i) {
+                    const t = this.timer;
+                    const [gone] = t.laps.splice(i, 1);
+                    if (!gone) return;
+                    if (i < t.laps.length) t.laps[i].ms += gone.ms;
+                    else t.lapMark = Math.max(0, t.lapMark - gone.ms);
+                },
+                resetTimer(ask) {
+                    if (ask && !window.confirm('Reset the timer and delete all recorded rows?')) return;
+                    this.timer = freshTimer();
+                    this.timer.lapCount = this.count;
+                    this.syncTicker();
+                },
+                openStats() { this.$refs.stats.showModal(); },
+                persistCount() {
+                    save(COUNT_KEY, { count: this.count, goal: this.goal });
+                },
+                applyProgress() {
+                    document.documentElement.style.setProperty('--goal-progress', this.progressHeight);
+                },
+                applyTheme() {
+                    const root = document.documentElement;
+                    root.dataset.theme = this.settings.theme;
+                    const layout = (THEMES.find(t => t.id === this.settings.theme) || {}).layout || 'classic';
+                    root.dataset.layout = layout;
+                    this.paintBackdrop(layout);
+                    // Match the browser / status bar colour to the page.
+                    this.$nextTick(() => {
+                        const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+                        document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+                    });
+                },
+                paintBackdrop(layout) {
+                    if (layout === 'poster' && !document.getElementById('poster-font')) {
+                        const l = document.createElement('link');
+                        l.id = 'poster-font'; l.rel = 'stylesheet';
+                        l.href = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap';
+                        document.head.appendChild(l);
+                    }
+                    const c = this.$refs.bgart;
+                    if (layout !== 'synth' && synthCtl) { stopSynth(); if (c) c.dataset.kind = ''; }
+                    if (!c || (layout !== 'sky' && layout !== 'poster' && layout !== 'synth')) return;
+                    if (layout === 'synth') {
+                        if (c.dataset.kind !== 'synth') { startSynth(c); c.dataset.kind = 'synth'; }
+                        return;
+                    }
+                    if (layout === 'poster') {
+                        // Render at the screen's pixel size (capped), so the aspect ratio and grain are right.
+                        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+                        const k = Math.min(1, 2600 / (Math.max(window.innerWidth, window.innerHeight) * dpr));
+                        const w = Math.round(window.innerWidth * dpr * k), h = Math.round(window.innerHeight * dpr * k);
+                        const sizeKey = Math.round(window.innerWidth / 40) + 'x' + Math.round(window.innerHeight / 40);
+                        if (c.dataset.kind === 'poster' && c.dataset.size === sizeKey) return;
+                        if (drawGilded(c, w, h)) { c.dataset.kind = 'poster'; c.dataset.size = sizeKey; }
+                        return;
+                    }
+                    if (c.dataset.kind === 'sky') return;
+                    c.width = 640; c.height = 300;
+                    const ctx = c.getContext('2d');
+                    const img = ctx.createImageData(640, 300);
+                    img.data.set(skyPixels(640, 300));
+                    ctx.putImageData(img, 0, 0);
+                    c.dataset.kind = 'sky';
+                },
+                feedback() {
+                    if (this.settings.vibrate && this.canVibrate) navigator.vibrate(10);
+                    if (this.settings.sound) {
+                        if (!this.audio) this.audio = new Audio('/click.mp3');
+                        this.audio.currentTime = 0;
+                        this.audio.play().catch(() => {});
+                    }
+                },
+                async syncWakeLock() {
+                    if (!this.canWakeLock) return;
+                    try {
+                        if (this.settings.keepAwake && !this.wakeLock && document.visibilityState === 'visible') {
+                            this.wakeLock = await navigator.wakeLock.request('screen');
+                            this.wakeLock.addEventListener('release', () => { this.wakeLock = null; });
+                        } else if (!this.settings.keepAwake && this.wakeLock) {
+                            await this.wakeLock.release();
+                            this.wakeLock = null;
+                        }
+                    } catch (e) { /* denied (e.g. low battery); ignore */ }
+                },
+                openSettings() { this.$refs.dialog.showModal(); },
+                closeSettings() { this.$refs.dialog.close(); },
+                onDialogClick(e) {
+                    // Tapping the dimmed backdrop (the dialog element itself) closes the sheet.
+                    if (e.target.tagName === 'DIALOG') e.target.close();
+                },
+                reset() {
+                    const hasTimer = this.timer.accumulated > 0 || this.timer.startedAt || this.timer.laps.length;
+                    const msg = hasTimer ? 'Reset the count to 0 and clear the timer and rows?' : 'Reset the count to 0?';
+                    if (window.confirm(msg)) {
+                        this.count = 0;
+                        if (hasTimer) this.resetTimer(false);
+                        this.closeSettings();
+                    }
+                },
+            },
+        }).mount('#app');
+    </script>
+</body>
 </html>
