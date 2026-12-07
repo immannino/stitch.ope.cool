@@ -1150,6 +1150,29 @@ void main(){
             };
         }
 
+        // ---------- Click sound (Web Audio: decoded once, played from memory) ----------
+        // <audio> elements have ~0.5s of start latency on iOS Safari; an AudioBufferSourceNode starts almost instantly.
+        let clickCtx = null, clickBuf = null;
+        function initClick() {
+            if (clickCtx) return;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            try { clickCtx = new AC(); } catch (e) { clickCtx = null; return; }
+            fetch('/click.mp3')
+                .then(r => r.arrayBuffer())
+                .then(b => new Promise((ok, no) => clickCtx.decodeAudioData(b, ok, no)))   // callback form works on old Safari too
+                .then(buf => { clickBuf = buf; })
+                .catch(() => {});
+        }
+        function playClick() {
+            if (!clickCtx || !clickBuf) return;
+            if (clickCtx.state !== 'running') clickCtx.resume();   // iOS suspends it after interruptions
+            const src = clickCtx.createBufferSource();
+            src.buffer = clickBuf;
+            src.connect(clickCtx.destination);
+            src.start(0);
+        }
+
         // C64 palette: the bright ones, cycled through as you tap
         const C64_BRIGHTS = ['#eeee77', '#aaffee', '#ff7777', '#aaff66', '#cc44cc', '#dd8855', '#ffffff', '#0088ff'];
 
@@ -1206,7 +1229,6 @@ void main(){
                     themes: THEMES,
                     canVibrate: typeof navigator.vibrate === 'function',
                     canWakeLock: 'wakeLock' in navigator,
-                    audio: null,
                     tapColor: 0,
                     wakeLock: null,
                     timer: { ...freshTimer(), ...load(TIMER_KEY) },
@@ -1275,6 +1297,7 @@ void main(){
                     deep: true,
                     handler() {
                         save(SETTINGS_KEY, this.settings);
+                        if (this.settings.sound) initClick();   // toggling it on is itself a gesture: load + unlock now
                         this.applyTheme();
                         this.syncWakeLock();
                         this.syncTicker();
@@ -1310,6 +1333,14 @@ void main(){
                         else if (lay === 'synth' && synthCtl) synthCtl.resize();
                     }, 250);
                 });
+
+                // iOS only lets audio start from a user gesture, so prepare it on the first touch (before the tap's
+                // click fires), and again whenever it was suspended.
+                document.addEventListener('pointerdown', () => {
+                    if (!this.settings.sound) return;
+                    initClick();
+                    if (clickCtx && clickCtx.state === 'suspended') clickCtx.resume();
+                }, { passive: true });
 
                 // Keep multiple tabs / the PWA in step with each other.
                 window.addEventListener('storage', (e) => {
@@ -1458,11 +1489,7 @@ void main(){
                 },
                 feedback() {
                     if (this.settings.vibrate && this.canVibrate) navigator.vibrate(10);
-                    if (this.settings.sound) {
-                        if (!this.audio) this.audio = new Audio('/click.mp3');
-                        this.audio.currentTime = 0;
-                        this.audio.play().catch(() => {});
-                    }
+                    if (this.settings.sound) playClick();
                 },
                 async syncWakeLock() {
                     if (!this.canWakeLock) return;
